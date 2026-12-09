@@ -110,4 +110,5 @@ Local-first: every store persists to localStorage. When Supabase is configured, 
 #   T E R M I N A L - T R A D I N G  
  #   T E R M I N A L - T R A D I N G  
  #   T E R M I N A L - T R A D I N G  
+ #   T E R M I N A L - T R A D I N G  
  
