@@ -109,4 +109,5 @@ Local-first: every store persists to localStorage. When Supabase is configured, 
 - Known limitation: Yahoo Finance is an unofficial source — availability varies by region/rate; the app degrades to explicit error states (never fabricated numbers).
 #   T E R M I N A L - T R A D I N G  
  #   T E R M I N A L - T R A D I N G  
+ #   T E R M I N A L - T R A D I N G  
  
