@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+/* ============================================================
+   TERMINAL DESIGN SYSTEM — institutional dark theme (default)
+   ============================================================ */
+
+:root {
+  --background: #080b10;
+  --background-panel: #10151d;
+  --background-secondary: #151c26;
+  --background-hover: #1b2431;
+  --border: #263241;
+  --border-strong: #33415a;
+  --foreground: #e6edf5;
+  --foreground-secondary: #8795a8;
+  --foreground-muted: #5b6879;
+  --positive: #00c087;
+  --negative: #f04452;
+  --accent: #f0b90b;
+  --accent-hover: #ffcb2e;
+  --info: #3b82f6;
+  --ring: #3b82f6;
+  color-scheme: dark;
+}
+
+.light {
+  --background: #f4f6f9;
+  --background-panel: #ffffff;
+  --background-secondary: #eef1f6;
+  --background-hover: #e4e9f0;
+  --border: #d4dbe4;
+  --border-strong: #b9c3d0;
+  --foreground: #101826;
+  --foreground-secondary: #55617a;
+  --foreground-muted: #8795a8;
+  --positive: #059669;
+  --negative: #dc2626;
+  --accent: #b45309;
+  --accent-hover: #92400e;
+  --info: #2563eb;
+  --ring: #2563eb;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-panel: var(--background-panel);
+  --color-surface: var(--background-secondary);
+  --color-hover: var(--background-hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--foreground-secondary);
+  --color-faint: var(--foreground-muted);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-info: var(--info);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  border-color: var(--border);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  overscroll-behavior: none;
+}
+
+/* Numeric / financial data always monospace + tabular */
+.num,
+td.num,
+.price {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* ---- scrollbars: thin, institutional ---- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 0;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--foreground-muted);
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ---- flash animation for live price updates ---- */
+@keyframes flash-up {
+  0% { background-color: color-mix(in srgb, var(--positive) 28%, transparent); }
+  100% { background-color: transparent; }
+}
+@keyframes flash-down {
+  0% { background-color: color-mix(in srgb, var(--negative) 28%, transparent); }
+  100% { background-color: transparent; }
+}
+.flash-up {
+  animation: flash-up 0.6s ease-out;
+}
+.flash-down {
+  animation: flash-down 0.6s ease-out;
+}
+
+/* ---- ticker marquee ---- */
+@keyframes ticker-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.ticker-track {
+  animation: ticker-scroll var(--ticker-duration, 90s) linear infinite;
+  will-change: transform;
+}
+.ticker-track:hover {
+  animation-play-state: paused;
+}
+
+/* ---- subtle pulse for live indicators ---- */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.pulse-dot {
+  animation: pulse-dot 1.8s ease-in-out infinite;
+}
+
+/* ---- keyboard focus ---- */
+:focus-visible {
+  outline: 1px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* ---- selection ---- */
+::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* ---- lightweight-charts tooltip ---- */
+.tv-lightweight-charts {
+  font-family: var(--font-geist-mono), ui-monospace, monospace !important;
+}
+
+/* ---- table row hover ---- */
+.row-hover:hover {
+  background: var(--background-hover);
+}
+
+/* ---- resizable panel sash ---- */
+[data-resize-handle] {
+  position: relative;
+  background: var(--border);
+}
+[data-resize-handle]:hover,
+[data-resize-handle][data-resize-handle-active] {
+  background: var(--accent);
+}
+[data-panel-group-direction="horizontal"] > [data-resize-handle] {
+  width: 1px;
+  cursor: col-resize;
+}
+[data-panel-group-direction="vertical"] > [data-resize-handle] {
+  height: 1px;
+  cursor: row-resize;
+}

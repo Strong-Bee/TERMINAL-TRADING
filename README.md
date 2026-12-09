@@ -13,7 +13,9 @@ npm install
 npm run dev          # http://localhost:3000 → continue in Demo Mode at /login
 ```
 
-Optional configuration (see `.env.example`): Supabase for real accounts/cloud sync, `FMP_API_KEY` for the economic calendar & FMP screener, `MARKET_DATA_DEMO=1` for offline fixtures.
+Optional configuration (see `.env.example`): `DATABASE_PATH` for the SQLite file, `FMP_API_KEY` for the economic calendar & FMP screener, `MARKET_DATA_DEMO=1` for offline fixtures.
+
+**Accounts & persistence are built on SQLite** (Node's built-in `node:sqlite`, zero native dependencies). Register at `/login` — users, sessions, preferences and synced state live in `data/terminal.db` (created automatically). "Continue in Demo Mode" keeps everything in the browser only.
 
 ```bash
 npm run build        # production build
@@ -57,7 +59,8 @@ app/
   api/…                   # server-side provider proxy: market/{quote,chart,search}, crypto/*,
                           #   derivatives/funding, news, calendar, heatmap, screener, research/*,
                           #   providers/health  (keys never reach the browser)
-  login/                  # Supabase auth or labeled demo session
+  login/                  # SQLite-backed email/password auth or labeled demo session
+  reset-password/         # token-based password recovery
 components/
   ui/                     # design-system primitives (Panel, Button, Select, Dialog, Table, …)
   terminal/               # shell: header, sidebar, ticker, status bar, workspace canvas, palette
@@ -70,13 +73,17 @@ lib/
                           #   (symbol routing), cache (TTL + dedupe + stale-grace), fetch (retry,
                           #   backoff, 429/Retry-After), normalizers via shared types, indicators,
                           #   sessions, universe, fixtures (labeled demo only)
+  db/                     # SQLite connection + schema bootstrap + auth (scrypt, sessions, audit)
+  backend/sync.ts         # server sync (snapshot upsert/pull via /api/state, per-user isolation)
+  api-auth.ts             # session-cookie helpers for route handlers
   realtime/binance-ws.ts  # ref-counted combined-stream WS manager: backoff reconnect + watchdog
-  supabase/               # browser client + cloud sync (snapshot upsert/pull with RLS)
   commands/, hooks/, nav.ts, widgets/, utils.ts
 store/                    # zustand: settings, auth, realtime overlay, workspaces (split-tree
                           #   layout), watchlists, paper engine, alerts, notifications/toasts,
                           #   screener/chart presets, ui — local-first persist
-supabase/migrations/      # 0001 core + RLS · 0002 trading + RLS · 0003 user_state snapshots · seed.sql
+db/schema.sql             # SQLite DDL: users/sessions/password_resets, user_state snapshots,
+                          #   normalized relational model (workspaces, watchlists, portfolios,
+                          #   paper_orders/trades, alerts, screeners, chart configs, audit_log)
 ```
 
 ### Data flow
