@@ -20,7 +20,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 # terminal-trading — Agent Quick Reference
 
-**Stack:** Next.js 16 (App Router, Cache Components, Turbopack) · React 19 · TypeScript (strict) · Tailwind CSS v4 · Zustand · TanStack Query · Supabase
+**Stack:** Next.js 16 (App Router, Cache Components, Turbopack) · React 19 · TypeScript (strict) · Tailwind CSS v4 · Zustand · TanStack Query · SQLite (`node:sqlite`)
 
 **Core philosophy:** Local-first, demo-mode-safe, explicit provenance. Live data only from real providers; demo fixtures always stamped `DEMO`. No brokerage connectivity.
 
@@ -47,7 +47,8 @@ npx tsc --noEmit          # type check (strict)
 app/
   (terminal)/…            # auth-gated shell + 19 module routes
   api/…                   # server-side provider proxy (keys never reach browser)
-  login/                  # Supabase auth or labeled demo session
+  login/                  # SQLite-backed email/password auth or labeled demo session
+  reset-password/         # token-based password recovery
 components/
   ui/                     # design-system primitives (Panel, Button, Select, …)
   terminal/               # shell: header, sidebar, ticker, status bar, workspace canvas, palette
@@ -60,12 +61,16 @@ lib/
                           # fetch (retry, backoff, 429/Retry-After), normalizers, indicators,
                           # sessions, universe, fixtures (labeled demo only)
   realtime/binance-ws.ts  # ref-counted combined-stream WS manager: backoff reconnect + watchdog
-  supabase/               # browser client + cloud sync (snapshot upsert/pull with RLS)
+  db/                     # SQLite connection + schema bootstrap + auth (scrypt, sessions, audit)
+  backend/sync.ts         # server sync (snapshot upsert/pull via /api/state, per-user isolation)
+  api-auth.ts             # session-cookie helpers for route handlers
   commands/, hooks/, nav.ts, widgets/, utils.ts
 store/                    # zustand: settings, auth, realtime overlay, workspaces (split-tree
                           # layout), watchlists, paper engine, alerts, notifications/toasts,
                           # screener/chart presets, ui — local-first persist
-supabase/migrations/      # 0001 core + RLS · 0002 trading + RLS · 0003 user_state snapshots · seed.sql
+db/schema.sql             # SQLite DDL: users/sessions/password_resets, user_state snapshots,
+                          #   normalized relational model (workspaces, watchlists, portfolios,
+                          #   paper_orders/trades, alerts, screeners, chart configs, audit_log)
 ```
 
 ---
@@ -85,12 +90,12 @@ supabase/migrations/      # 0001 core + RLS · 0002 trading + RLS · 0003 user_s
 ### Routing & Auth
 - All terminal routes live under `app/(terminal)/` — protected by the shell layout (`app/(terminal)/layout.tsx`)
 - Demo mode: `MARKET_DATA_DEMO=1` enables offline fixtures; **always stamped `DEMO`**
-- Supabase auth optional; local-first works without it
+- SQLite auth is built-in (no external service); demo guest mode is local-only
 
 ### State Management (Zustand)
 - Each domain has its own store file in `store/` (e.g., `paper.ts`, `workspaces.ts`, `alerts.ts`)
 - All stores persist to `localStorage` via `persist` middleware
-- Supabase sync (`lib/supabase/sync.ts`) pulls newer cloud snapshots at session start, pushes debounced snapshots to `user_state` (RLS-scoped)
+- Server sync (`lib/backend/sync.ts`) pulls newer snapshots at session start, pushes debounced snapshots to `/api/state` → SQLite `user_state` (scoped by session user_id)
 
 ### Provider Abstraction
 - Add a provider: implement `MarketDataProvider` in `lib/market-data/providers/`, register in `lib/market-data/registry.ts` `PROVIDERS` (order = routing priority)
@@ -124,8 +129,8 @@ supabase/migrations/      # 0001 core + RLS · 0002 trading + RLS · 0003 user_s
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | No | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Supabase anon key |
+| `DATABASE_PATH` | No | SQLite file path (default `./data/terminal.db`) |
+| `COOKIE_SECURE` | No | `0` = allow session cookie over plain HTTP in production |
 | `FMP_API_KEY` | No | Economic calendar & FMP screener |
 | `MARKET_DATA_DEMO` | No | `1` = offline fixtures (stamped `DEMO`) |
 
@@ -157,7 +162,7 @@ supabase/migrations/      # 0001 core + RLS · 0002 trading + RLS · 0003 user_s
 - Market-data responses: `Cache-Control: no-store`
 - Next 16 Cache Components: dynamic GET handlers opt in via `await connection()`
 - Yahoo Finance is unofficial — availability varies; app degrades to explicit error states (never fabricated numbers)
-- Supabase RLS: strict per-user isolation on all tables (see `supabase/migrations/0001_init.sql`)
+- SQLite per-user isolation: every `/api/state` and auth query is scoped by the session's `user_id` (see `db/schema.sql`, `lib/db/auth.ts`)
 
 ---
 
@@ -168,4 +173,4 @@ supabase/migrations/      # 0001 core + RLS · 0002 trading + RLS · 0003 user_s
 - `lib/commands/registry.ts` — command palette registry
 - `lib/widgets/registry.ts` — widget registry
 - `store/*.ts` — Zustand stores (single source of truth for client state)
-- `supabase/migrations/` — DB schema + RLS policies
+- `db/schema.sql` — SQLite schema (auth, snapshots, normalized model)
